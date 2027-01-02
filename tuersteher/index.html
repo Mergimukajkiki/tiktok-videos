@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Der Türsteher</title>
+<meta name="claude:search" content="Browserspiel auf Deutsch: Du bist Türsteher im Club Kurzschluss, prüfst Ausweise, hörst dir Ausreden an und entscheidest, wer rein darf. Jede Nacht kommen neue Regeln dazu, drei Fehler und du bist gefeuert. Gezeichnete Comic-Figuren vor einer weinroten Backsteinfassade. Ähnlich wie Papers, Please, Ausweis-Spiel, Club-Simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Bowlby+One&display=swap">
+<style>
+:root{--wine:#4b0f20;--deep:#2e0814;--brick:#8a2435;--rose:#ffc2c7;--sun:#ffd23f;--paper:#fff3e6;--ink:#2b0a14}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--deep);color:var(--paper);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,.club{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:700 17px Barlow,system-ui,sans-serif;border:0;border-radius:10px;min-height:44px;cursor:pointer;color:var(--ink);touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#game{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+header{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--deep);font-weight:700}
+#err{display:flex;gap:5px;align-items:center}
+#err i{width:16px;height:16px;border-radius:50%;border:2px solid var(--rose)}
+#err i.on{background:#ff5a3c;border-color:#ff5a3c}
+#scene{position:relative;overflow:hidden;background:var(--wine)}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#guest{position:absolute;bottom:3%;left:50%;height:80%;aspect-ratio:170/340;transform:translateX(-50%);transition:transform .45s ease-in,opacity .45s}
+#guest svg{width:100%;height:100%;display:block;overflow:visible}
+#guest.new{transform:translateX(-260%);transition:none}
+#guest.in{transform:translateX(170%);opacity:0}
+#guest.out{transform:translateX(-320%)}
+#guest.drunk svg{animation:sway 1.6s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
+#say{position:absolute;top:10px;left:16px;right:16px;margin:auto;width:fit-content;max-width:430px;background:var(--paper);color:var(--ink);padding:9px 14px;border-radius:16px;font-weight:600;font-size:17px;line-height:1.3;z-index:2}
+#say:empty{display:none}
+#say::after{content:"";position:absolute;left:50%;bottom:-11px;border:6px solid transparent;border-top-color:var(--paper)}
+#note{position:absolute;left:16px;right:16px;bottom:16px;margin:auto;width:fit-content;max-width:430px;padding:10px 16px;border-radius:10px;font-weight:700;text-align:center;z-index:3;color:var(--ink);background:#8ce8b8}
+#note.bad{background:#ff7a5c}#note.meh{background:var(--rose)}#note:empty{display:none}
+#desk{background:#6b1a2b;padding:10px 16px max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:10px;align-content:start}
+#pat{height:8px;border-radius:4px;background:var(--deep);overflow:hidden}
+#pat i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:0 0}
+#tabs{display:flex;gap:6px}
+#tabs button{flex:1 1 auto;padding:0 6px;font-size:14px;background:var(--wine);color:var(--rose)}
+#tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.panel{height:172px;overflow:auto;border-radius:10px;padding:12px 14px;background:var(--paper);color:var(--ink)}
+.panel ul{margin:0;padding-left:18px}.panel li{margin-bottom:3px}.panel li.neu{font-weight:700}
+#idp{background:linear-gradient(120deg,#cfe6e4,#f4dfe6);display:grid;grid-template:auto 1fr/104px minmax(0,1fr);gap:6px 14px;overflow:hidden}
+#idp:empty{display:block}
+#idp b.t{grid-column:1/-1;font-size:14px;letter-spacing:.02em}
+#idp svg{width:104px;height:118px;background:#b9cfd2;border-radius:6px}
+#idp dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-content:start;font-size:16px}
+#idp dt{font-size:14px;align-self:center;color:#4b4550}#idp dd{margin:0;font-weight:700}
+.ban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;font-weight:700;font-size:14px}
+.ban svg{width:100%;height:112px;background:#efc9bd;border-radius:6px;display:block}
+#act{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px}
+#act button{min-height:56px}#raus{background:#ff7a5c}#frag{background:var(--sun)}#rein{background:#8ce8b8}
+#over{position:fixed;inset:0;background:rgb(46 8 20/.72);display:grid;place-items:end center;padding:16px;z-index:5;overflow:auto}
+#over[hidden]{display:none}
+#card{background:var(--paper);color:var(--ink);border-radius:16px;padding:22px;width:100%;max-width:460px}
+#card h1{font-size:38px}#card h2{font-size:32px}#card p{margin:10px 0}#card ul{margin:10px 0;padding-left:20px}
+#card .big{font-size:22px;font-weight:700}
+#card button{width:100%;min-height:54px;background:var(--brick);color:#fff;margin-top:8px}
+#card button.alt{background:#f0d5c8;color:var(--ink)}
+@media(max-width:719px){#desk:not([data-tab=id]) #idp,#desk[data-tab=id] #info{display:none}}
+@media(max-width:719px) and (max-height:620px){.panel{height:146px}#idp svg{height:92px}}
+@media(min-width:720px){#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 370px}header{grid-column:1/-1}#desk{align-content:center;gap:14px}#tabid{display:none}#over{place-items:center}.panel{height:180px}}
+@media(prefers-reduced-motion:reduce){#guest,#guest.drunk svg{transition:none;animation:none}}
+</style></head><body>
+<div id="game">
+<header><span id="hn">Nacht 1</span><span id="hd"></span><span id="hm">0 €</span><span id="err" role="img"></span></header>
+<section id="scene">
+<svg id="bg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><pattern id="br" width="56" height="32" patternUnits="userSpaceOnUse"><rect width="56" height="32" fill="#701a2b"/><rect width="53" height="13" fill="#82212f"/><rect x="-28" y="16" width="53" height="13" fill="#7a1e2e"/><rect x="28" y="16" width="53" height="13" fill="#8a2636"/></pattern>
+<linearGradient id="gl" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ff9d4d"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs>
+<rect width="900" height="560" fill="url(#br)"/>
+<path d="M0 0h900v70H0z" fill="#4b0f20"/><path d="M0 70h900v10H0z" fill="#35091a"/>
+<path d="M535 190h170v300H535z" fill="#35091a"/><path d="M549 204h142v286H549z" fill="url(#gl)"/>
+<g fill="#b5453a"><circle cx="585" cy="350" r="17"/><path d="M560 490c0-80 6-118 25-118s27 38 27 118z"/><path d="M632 490c0-95 4-132 22-132s26 37 26 132z"/><circle cx="654" cy="336" r="18"/><path d="M640 372l-20-60 10-4 24 56z"/></g>
+<path d="M549 204l-52 26v290l52-30z" fill="#57142a"/><circle cx="512" cy="372" r="6" fill="#ffd23f"/>
+<path d="M515 190h210l22-46H493z" fill="#ffd23f"/><path d="M493 144h254l-4 9H497z" fill="#fff0b3"/>
+<text x="620" y="180" text-anchor="middle" font-family="Bowlby One,Impact,sans-serif" font-size="21" fill="#4b0f20">KURZSCHLUSS</text>
+<path d="M0 490h900v70H0z" fill="#35121f"/><path d="M0 490h900v7H0z" fill="#5a2434"/>
+<path d="M549 490h142l60 70H440z" fill="#c9683f" opacity=".7"/>
+<g fill="#4a1022"><circle cx="292" cy="318" r="24"/><path d="M258 492c0-100 4-146 34-146s34 46 34 146z"/><circle cx="226" cy="334" r="23"/><path d="M194 492c0-90 4-130 32-130s32 40 32 130z"/><circle cx="160" cy="310" r="25"/><path d="M126 492c0-106 4-154 34-154s34 48 34 154z"/><circle cx="96" cy="330" r="23"/><path d="M64 492c0-92 4-134 32-134s32 42 32 134z"/></g>
+<g stroke="#ffd23f" stroke-width="8" stroke-linecap="round"><path d="M345 420v100M200 420v100M55 420v100"/></g><path d="M345 430q-72 60-145 0q-72 60-145 0" fill="none" stroke="#e0364c" stroke-width="10"/>
+</svg>
+<div id="say" aria-live="polite"></div><div id="guest"></div><div id="note" role="status"></div>
+</section>
+<section id="desk" data-tab="id">
+<div id="pat"><i></i></div>
+<div id="tabs"><button id="tabid" data-t="id">Ausweis</button><button id="tabr" data-t="regeln">Regeln</button><button id="tabl" data-t="liste">Gästeliste</button><button id="tabh" data-t="haus">Hausverbot</button></div>
+<div id="idp" class="panel"></div><div id="info" class="panel"></div>
+<div id="act"><button id="raus">Raus</button><button id="frag">Nachfragen</button><button id="rein">Rein</button></div>
+</section></div>
+<div id="over"><div id="card" role="dialog" aria-modal="true"></div></div>
+<script>
+const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),P=a=>a[R(a.length)];
+const DAY=864e5,START=Date.UTC(2027,0,16)/DAY;
+const fmt=d=>{const x=new Date(d*DAY),p=n=>String(n).padStart(2,'0');return p(x.getUTCDate())+'.'+p(x.getUTCMonth()+1)+'.'+x.getUTCFullYear()};
+const back18=d=>{const x=new Date(d*DAY);return Date.UTC(x.getUTCFullYear()-18,x.getUTCMonth(),x.getUTCDate())/DAY};
+const FIRST='Mia Ben Aylin Jonas Lena Emre Sofia Luca Nele Arben Tom Jana Milan Zoe Kofi Paul Elif Nico Ida Dario Hanna Malik Greta Finn Lara Oskar Amira Jule Marek Thea'.split(' ');
+const LAST='Becker Yilmaz Hoffmann Krüger Rossi Novak Schulz Mensah Berisha Wagner Kaya Lindner Petrov Vogel Haddad Brandt Kowalski Neumann Santos Winkler Busch Demir Peters Lang'.split(' ');
+const SKIN=['#f6cdb0','#e2a680','#b9764c','#7d4a2e'],HAIR=['#2a1a1c','#6e3b22','#d9a441','#b5432a','#cfc6c4','#d8588f'],TOP=['#ffd23f','#3f7fb5','#f4ece4','#2e8f83','#e26a8d','#26232e','#8f63b8'],LEG=['#26324d','#25202a','#6a5a50'];
+
+// Sprüche je Problem. Hier einfach neue Ausreden ergänzen.
+const EX={
+jung:['Ich werd in drei Tagen 18! Das ist quasi heute.','In Hundejahren bin ich über hundert.','Meine Mama hat gesagt, ich darf.','Ich bin nur so klein, weil ich müde bin.','Ich hab morgen Mathe, ich brauch das jetzt.','Das Alter ist doch nur eine Zahl. Meine ist halt klein.'],
+ablauf:['Abgelaufen? Ich lauf doch auch noch.','Milch ist auch länger haltbar, als draufsteht.','Ich hab mich seitdem kaum verändert!','Beim Amt war die Schlange länger als hier.','Der Termin beim Bürgeramt ist 2031.'],
+foto:['Das bin ich. Nur vor dem Frühstück.','Der Fotograf hatte was gegen mich.','Neuer Filter.','Ich hab seitdem viel Wasser getrunken.','Meine Cousine, äh, ich sehe halt jeden Tag anders aus.'],
+schuhe:['Das sind Lederschuhe. Im Herzen.','Die haben mehr gekostet als dein Auto.','Ich tanze eh barfuß.','Das ist Business-Sport.','Ich bin auf der Liste! Ganz bestimmt. Glaub ich.'],
+haus:['Hausverbot? Das war mein Zwilling.','Der Feuerlöscher hat angefangen!','Ich hab mich geändert. Seit gestern.','Ich wollte mich nur beim DJ entschuldigen.','Das Aquarium war schon vorher kaputt.'],
+voll:['Ich hab nur ein hicks Wasser getrunken.','Isch bin nüchterner alsch ihr beide.','Warum habt ihr hier zwei Türen?','Mama? Bissu das?','Einen Döner mit alles, bitte.'],
+fake:['Der ist echt, frisch gedruckt!','Mein Cousin arbeitet beim Amt. Also, er hat einen Drucker.','Nicht reiben, der färbt noch ab.','Das ist die neue Version. Kommt nächstes Jahr.','Der war teuer! Äh, die Gebühr, mein ich.'],
+ok:['Ich bin wirklich so nervös, ich mach nichts!','Schau ruhig genau hin. Ich seh auf dem Foto furchtbar aus.','Meine Freunde sind schon drin. Hoffentlich.','Ich geh eh um zwölf nach Hause. Ich hab Rücken.','Warum guckst du so? Hab ich was im Gesicht?','Ich will nur auf die Toilette. Und tanzen.','Ist der DJ gut? Egal, ich hab schon den Parkplatz bezahlt.','Ich hab extra gebügelt.'],
+liste:['Ich steh auf der Gästeliste. Schau nach!','Turnschuhe, ja. Aber Gästeliste, auch ja.'],
+};
+const HI=['Abend, Chef!','Na, alles klar?','Hi! Einmal rein, bitte.','Kalt heute, oder?','Hallo. Hier, mein Ausweis.','Ist es voll drin?','Moin!','Endlich bin ich dran.'];
+const BRIBE=['Hier sind 50 Euro. Ich war nie da.','Dir ist da ein Fünfziger runtergefallen, oder?','50 Euro, und du hast was im Auge?'];
+const RULES=[[1,'Mindestens 18 Jahre'],[1,'Ausweis nicht abgelaufen'],[2,'Foto muss zum Gesicht passen'],[2,'Keine Turnschuhe (weiß, mit Streifen)'],[3,'Kein Einlass bei Hausverbot'],[3,'Keine Betrunkenen'],[4,'Gästeliste darf Turnschuhe tragen'],[5,'Keine Fälschungen: Tippfehler, unmögliche Daten']];
+const FAULT=[[1,'jung'],[1,'ablauf'],[2,'foto'],[2,'schuhe'],[3,'haus'],[3,'voll'],[5,'fake'],[5,'fake']];
+const COUNT=[6,8,10,10,12];
+
+let S={n:1,mode:'start',money:0,err:0,i:0,right:0,total:0,streak:0,left:1,tab:'id',g:null,list:[],ban:[]},busy=false,best=0;
+try{best=+localStorage.getItem('tuersteher-best')||0}catch(e){}
+const today=()=>START+7*(S.n-1),count=()=>COUNT[Math.min(S.n,5)-1],patience=()=>Math.max(14,44-S.n*5);
+
+const mkFace=()=>({s:R(4),h:R(6),c:R(6),g:R(3)==0,b:R(4)==0,n:R(3),e:R(3)});
+const near=(a,b)=>a.s==b.s||a.h==b.h;
+const other=(...fs)=>{let f,k=0;do f=mkFace();while(fs.some(x=>near(f,x))&&k++<80);return f};
+const same=(a,b)=>a.s==b.s&&a.h==b.h;
+const mkName=()=>P(FIRST)+' '+P(LAST);
+const freshName=()=>{let n;do n=mkName();while(S.list.includes(n)||S.ban.some(b=>b.name==n));return n};
+function setupNight(){S.i=S.right=S.total=S.streak=0;S.list=[];S.ban=[];
+ while(S.list.length<5){const n=mkName();if(!S.list.includes(n))S.list.push(n)}
+ while(S.ban.length<3)S.ban.push({name:freshName(),f:other(...S.ban.map(b=>b.f))})}
+function mkGuest(){
+ const t=today(),fl=Math.random()<.52?P(FAULT.filter(f=>f[0]<=S.n))[1]:null,g={fault:fl,name:freshName(),top:P(TOP),leg:P(LEG),asks:0,bribe:false,cm:155+R(42)};
+ do g.f=mkFace();while(S.ban.some(b=>same(b.f,g.f)));
+ const lim=back18(t);
+ g.born=lim-(R(4)==0?R(90):R(11000));g.exp=t+R(3000);g.title='Personalausweis';
+ g.sneak=S.n<2&&R(2)==0;
+ if(!fl&&S.n>=4&&R(3)==0){g.name=P(S.list);g.sneak=R(4)>0;g.vip=g.sneak}
+ if(fl=='jung')g.born=lim+1+R(R(2)?60:900);
+ if(fl=='ablauf')g.exp=t-1-R(R(2)?30:700);
+ if(fl=='schuhe')g.sneak=true;
+ if(fl=='haus'){const b=P(S.ban);g.f={...b.f};g.name=b.name}
+ g.idf=fl=='foto'?other(g.f):{...g.f};
+ g.bornT=fmt(g.born);
+ if(fl=='fake'){const k=R(3);if(k==0)g.title=P(['Personalausweiß','Personalauswies','Persönalausweis']);if(k==1)g.bornT='30.02.'+(1985+R(20));if(k==2)g.cm=P([412,17,999]);g.why=['Tippfehler im Titel','den 30. Februar gibt es nicht',g.cm+' cm groß ist niemand'][k]}
+ g.say=fl=='voll'?'Halloooo schöner Mann. Oder Frau. Oder Tür.':P(HI);
+ return g}
+
+function face(f,o={}){const s=SKIN[f.s],h=HAIR[f.c],cl=o.drunk;
+ const backH={2:`<path d="M-37-8C-40-58 40-58 37-8L42 48Q30 56 22 44H-22Q-30 56-42 48Z" fill="${h}"/>`,4:`<circle cy="-20" r="47" fill="${h}"/>`,3:`<circle cy="-52" r="17" fill="${h}"/>`}[f.h]||'';
+ const front={1:`<path d="M-34-6C-40-52 38-56 34-6Q28-24 12-26Q-16-22-34-6Z" fill="${h}"/>`,2:`<path d="M-34 0C-38-50 38-50 34 0Q26-24 2-30Q-20-24-34 0Z" fill="${h}"/>`,3:`<path d="M-34-4C-36-50 36-50 34-4Q20-30 0-30Q-20-30-34-4Z" fill="${h}"/>`,4:`<path d="M-33-8C-30-44 30-44 33-8Q0-30-33-8Z" fill="${h}"/>`,5:`<path d="M-9-30Q-14-66 0-72Q20-66 11-30Z" fill="${h}"/>`}[f.h]||'<path d="M-20-28Q-10-37 4-36" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".5"/>';
+ const nose=['M0-2L-5 11H3','M-6 10Q0 16 6 10','M1-6Q-12 14 3 12'][f.n],ew=[4,5.5,3.2][f.e];
+ return `${backH}<path d="M-11 28h22v24h-22z" fill="${s}"/><path d="M-11 34q11 10 22 0v7q-11 8-22 0z" fill="#2b0a14" opacity=".22"/>
+ <circle cx="-34" cy="4" r="7" fill="${s}"/><circle cx="34" cy="4" r="7" fill="${s}"/><path d="M-33-8C-33-46 33-46 33-8C33 22 18 40 0 40S-33 22-33-8Z" fill="${s}"/><path d="M33-8C33 22 18 40 0 40C16 30 22 8 20-34Q33-26 33-8Z" fill="#2b0a14" opacity=".13"/>
+ ${f.b?`<path d="M-32 4C-30 30-16 43 0 43S30 30 32 4Q22 16 12 14H-12Q-22 16-32 4Z" fill="${h}"/>`:''}
+ <g fill="#2b0a14"><circle cx="-13" cy="-2" r="${ew}"/><circle cx="13" cy="-2" r="${ew}"/></g>
+ ${cl?`<path d="M-21-10h16v8h-16zM5-10h16v8H5z" fill="${s}"/><path d="M-20-2h14M6-2h14" stroke="#2b0a14" stroke-width="2"/><g fill="#e8384f" opacity=".6"><circle cx="-20" cy="11" r="8"/><circle cx="20" cy="11" r="8"/><circle cy="8" r="7"/></g>`:''}
+ <path d="M-20-${13+f.e}q7-4 13 0M7-${13+f.e}q7-4 13 0" stroke="${f.h==0?'#3a2422':h}" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+ <path d="${nose}" stroke="#2b0a14" stroke-width="2.5" fill="none" opacity=".55" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${cl?'M-10 24q5-6 10 0t10 0':o.id?'M-8 23h16':'M-9 21q9 8 18 0'}" stroke="${f.b?'#fff3e6':'#7a1f2b'}" stroke-width="3" fill="none" stroke-linecap="round"/>${front}
+ ${f.g?'<g fill="#fff" fill-opacity=".25" stroke="#2b0a14" stroke-width="3"><circle cx="-13" cy="-2" r="11"/><circle cx="13" cy="-2" r="11"/><path d="M-2-2h4"/></g>':''}`}
+const faceSvg=f=>`<svg viewBox="-52 -74 104 128" role="img" aria-label="Passfoto"><path d="M-46 60Q-44 42 0 42T46 60z" fill="#6b5560"/>${face(f,{id:1})}</svg>`;
+function guestSvg(g){const s=SKIN[g.f.s],w=g.sneak,
+ shoe=x=>w?`<g transform="translate(${x} 0)"><path d="M-13 238h20q2 10 15 12v8h-35z" fill="#fff"/><path d="M-14 256h37v8h-37z" fill="#d9e3ea"/><path d="M-4 256l5-14M4 256l5-12" stroke="#e8384f" stroke-width="4"/></g>`:`<g transform="translate(${x} 0)"><path d="M-12 242h18q3 8 20 11v7h-38z" fill="#1b1014"/><path d="M-12 260h11v4h-11zM6 260h20v3H6z" fill="#6b4a3a"/><path d="M6 249q6 4 13 5" stroke="#fff" stroke-width="2" opacity=".4" fill="none"/></g>`;
+ return `<svg viewBox="-85 -74 170 340" role="img" aria-label="Gast mit ${w?'Turnschuhen':'eleganten Schuhen'}"><ellipse cy="263" rx="62" ry="7" fill="#1c050c" opacity=".5"/>
+ <path d="M-30 140h60l-2 104H6L0 168l-6 76h-22z" fill="${g.leg}"/><path d="M12 140h18l-2 104h-10z" fill="#000" opacity=".2"/>${shoe(-16)}${shoe(18)}
+ <path d="M-34 58Q-56 66-56 104L-52 146" stroke="${g.top}" stroke-width="19" stroke-linecap="round" fill="none"/><circle cx="-52" cy="155" r="10" fill="${s}"/>
+ <path d="M34 58Q58 72 56 100L34 118" stroke="${g.top}" stroke-width="19" stroke-linecap="round" fill="none"/>
+ <path d="M-38 54Q0 42 38 54L34 150H-34Z" fill="${g.top}"/><path d="M38 54L34 150H14Q24 100 18 49Z" fill="#2b0a14" opacity=".18"/><path d="M-13 47L0 66L13 47" fill="${s}"/>
+ <g transform="rotate(-12 26 116)"><rect x="4" y="100" width="38" height="25" rx="3" fill="#cfe6e4"/><rect x="8" y="105" width="10" height="14" fill="#7f9aa0"/><path d="M22 108h15M22 114h12" stroke="#7f9aa0" stroke-width="2"/></g><circle cx="38" cy="120" r="9" fill="${s}"/>
+ ${face(g.f,{drunk:g.fault=='voll'})}</svg>`}
+
+function head(){$('hn').textContent='Nacht '+S.n;$('hd').textContent=fmt(today());$('hm').textContent=S.money+' €';
+ $('err').innerHTML=[0,1,2].map(i=>`<i class="${i<S.err?'on':''}"></i>`).join('');$('err').setAttribute('aria-label',S.err+' von 3 Fehlern')}
+function tabs(){$('desk').dataset.tab=S.tab;const t=S.tab=='id'&&innerWidth>=720?'regeln':S.tab;
+ document.querySelectorAll('#tabs button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.t==t);b.hidden=b.dataset.t=='liste'&&S.n<4||b.dataset.t=='haus'&&S.n<3});
+ $('info').innerHTML=t=='liste'?'<ul>'+S.list.map(n=>`<li>${n}</li>`).join('')+'</ul>':t=='haus'?'<div class="ban">'+S.ban.map(b=>`<div>${faceSvg(b.f)}${b.name.split(' ')[0]}</div>`).join('')+'</div>':
+ '<ul>'+RULES.filter(r=>r[0]<=S.n).map((r,i)=>`<li class="${r[0]==S.n?'neu':''}">${r[1]}${i?'':' (geboren bis '+fmt(back18(today()))+')'}</li>`).join('')+'</ul>'}
+function show(){const g=S.g;head();tabs();
+ if(!g){$('guest').innerHTML='';$('idp').innerHTML='';$('say').textContent='';return}
+ $('guest').innerHTML=guestSvg(g);$('guest').className=g.fault=='voll'?'drunk':'';$('say').textContent=g.say;
+ $('idp').innerHTML=`<b class="t">${g.title}</b>${faceSvg(g.idf)}<dl><dt>Name</dt><dd>${g.name}</dd><dt>Geboren</dt><dd>${g.bornT}</dd><dt>Gültig bis</dt><dd>${fmt(g.exp)}</dd><dt>Größe</dt><dd>${g.cm} cm</dd></dl>`;
+ $('frag').disabled=g.asks>=3}
+function next(){busy=false;note('');if(S.err>=3)return end(false);if(S.i>=count())return end(true);
+ S.i++;S.g=mkGuest();S.left=1;S.tab='id';show();$('guest').classList.add('new');void $('guest').offsetWidth;$('guest').classList.remove('new')}
+function note(t,c=''){$('note').textContent=t;$('note').className=c}
+function ask(){const g=S.g;if(S.mode!='play'||busy||!g||g.asks>=3)return;
+ g.asks++;S.left=Math.max(.05,S.left-.08);
+ if(g.fault&&S.n>=2&&g.asks==2&&R(5)<2){g.bribe=true;g.say=P(BRIBE)}
+ else{const pool=EX[g.vip?'liste':g.fault||'ok'].filter(x=>x!=g.say);g.say=P(pool)}
+ $('say').textContent=g.say;$('frag').disabled=g.asks>=3}
+const WHY={jung:g=>'noch keine 18, geboren am '+g.bornT,ablauf:g=>'Ausweis abgelaufen seit '+fmt(g.exp),foto:()=>'das Foto zeigt jemand anderen',schuhe:()=>'Turnschuhe, nicht auf der Gästeliste',haus:g=>g.name+' hat Hausverbot',voll:()=>'komplett betrunken',fake:g=>'Fälschung, '+g.why};
+function decide(inn){const g=S.g;if(S.mode!='play'||busy||!g)return;busy=true;S.total++;
+ const bad=!!g.fault,why=bad?WHY[g.fault](g):'';let wait=1300;
+ if(inn==!bad){S.right++;S.streak++;const e=5+Math.round(S.left*10)+Math.min(S.streak,5);S.money+=e;note(`Richtig! +${e} €`+(bad?' · '+why:''))}
+ else if(inn&&g.bribe&&R(2)){S.money+=50;S.streak=0;wait=2200;note('50 € eingesteckt. Der Chef hat nichts gesehen.','meh')}
+ else{S.err++;S.streak=0;wait=2900;note(inn?(g.bribe?'Der Chef hat den Fünfziger gesehen! ':'Falsch: ')+why:g.vip?'Falsch: stand auf der Gästeliste, Turnschuhe erlaubt':'Falsch: hier war alles in Ordnung','bad')}
+ $('say').textContent='';$('guest').classList.add(inn?'in':'out');head();setTimeout(next,wait)}
+function gone(){busy=true;S.total++;S.streak=0;note('Zu langsam. Der Gast ist gegangen.','meh');$('say').textContent='';$('guest').classList.add('out');setTimeout(next,1500)}
+function rank(){const q=S.total?S.right/S.total:0;return q==1?'Legende der Tür':q>.85?'Chef-Türsteher':q>.65?'Solider Türsteher':q>.4?'Praktikant mit Muskeln':'Drehtür'}
+function end(won){S.mode=won?'won':'lost';S.g=null;if(S.money>best){best=S.money;try{localStorage.setItem('tuersteher-best',best)}catch(e){}}show();card()}
+function card(){const c=$('card');$('over').hidden=S.mode=='play';if(S.mode=='play')return;
+ const neu=RULES.filter(r=>r[0]==S.n);
+ if(S.mode=='start')c.innerHTML=`<h1>Der Türsteher</h1><p>Du stehst heute an der Tür vom Club Kurzschluss. Prüf den Ausweis, frag nach, hör dir die Ausreden an. Und dann: rein oder raus?</p><p><b>Drei Fehler und du bist gefeuert.</b>${best?' Dein Rekord: '+best+' €.':''}</p><button data-a="brief">Schicht antreten</button>`;
+ if(S.mode=='brief')c.innerHTML=`<h2>Nacht ${S.n}</h2><p>${neu.length?S.n>1?'Ab heute gilt zusätzlich:':'Der Chef hat zwei Regeln:':'Alle Regeln gelten. Die Leute werden ungeduldiger.'}</p>${neu.length?'<ul>'+neu.map(r=>`<li><b>${r[1]}</b></li>`).join('')+'</ul>':''}<p>${count()} Gäste warten. Heute ist der ${fmt(today())}.</p><button data-a="play">Tür auf</button>`;
+ if(S.mode=='won'||S.mode=='lost')c.innerHTML=`<h2>${S.mode=='won'?'Feierabend!':'Gefeuert!'}</h2><p class="big">${rank()}</p><p>${S.right} von ${S.total} Gästen richtig. Insgesamt ${S.money} € verdient, Rekord ${best} €.</p><button data-a="${S.mode=='won'?'nextn':'again'}">${S.mode=='won'?'Weiter zu Nacht '+(S.n+1):'Neu bewerben'}</button><button class="alt" data-a="copy">Ergebnis kopieren</button>`;
+ c.querySelector('button').focus({preventScroll:true})}
+$('card').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a=='copy'){const t=`Der Türsteher: Nacht ${S.n}, ${S.right} von ${S.total} richtig, ${S.money} €. Mein Rang: ${rank()}. Schaffst du mehr?`,b=e.target;
+  Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>b.textContent='Kopiert',()=>b.textContent=t);return}
+ if(a=='brief'){S.mode='brief';setupNight()}
+ if(a=='nextn'){S.n++;S.err=Math.max(0,S.err-1);S.mode='brief';setupNight()}
+ if(a=='again'){S.n=1;S.money=S.err=0;S.mode='brief';setupNight()}
+ if(a=='play'){S.mode='play';card();next();return}
+ show();card()};
+$('tabs').onclick=e=>{if(e.target.dataset.t){S.tab=e.target.dataset.t;tabs()}};
+$('rein').onclick=()=>decide(true);$('raus').onclick=()=>decide(false);$('frag').onclick=ask;
+addEventListener('keydown',e=>{if(S.mode!='play'||e.repeat)return;if(e.key=='ArrowRight')decide(true);if(e.key=='ArrowLeft')decide(false);if(e.key=='ArrowUp')ask()});
+addEventListener('resize',tabs);
+let last=performance.now();
+function tick(t){const d=Math.min(.1,(t-last)/1000);last=t;if(S.mode=='play'&&!busy&&S.g){S.left-=d/patience();if(S.left<=0){S.left=0;gone()}}$('pat').firstChild.style.transform=`scaleX(${Math.max(0,S.left)})`;requestAnimationFrame(tick)}
+function boot(d){if(d&&d.S)S=d.S;show();card();if(d&&d.b&&S.mode=='play')next();requestAnimationFrame(tick)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,b:busy}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+</script></body></html>
