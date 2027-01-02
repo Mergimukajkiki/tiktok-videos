@@ -81,6 +81,8 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 .st{display:inline-flex;gap:2px}.st svg{width:17px;height:17px}.st.xl svg{width:54px;height:54px}
 .shop{display:grid;gap:8px;margin-top:8px}.shop button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:9px 13px;background:#f0d5c8;font-size:16px;line-height:1.25}
 .shop small{display:block;font-weight:500;font-size:14px}.shop span:last-child{white-space:nowrap}
+#oops{position:fixed;left:0;right:0;top:0;z-index:9;background:#fff;color:#a00;padding:10px 16px;font-size:14px}
+#card .lv .no{background:rgb(0 0 0/.3);color:#fff;font-size:15px;font-weight:600}#tip{font-weight:700;color:#a32410}#tip:empty{display:none}
 @media(max-width:719px){#desk:not([data-tab=id]) #idp,#desk[data-tab=id] #info{display:none}}
 @media(max-width:719px) and (max-height:620px){.panel{height:146px}#idp svg{height:92px}}
 @media(min-width:720px){#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 370px}header{grid-column:1/-1}#desk{align-content:center;gap:14px}#tabid{display:none}#over{place-items:center}.panel{height:184px}}
@@ -98,9 +100,11 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 <div id="idp" class="panel"></div><div id="info" class="panel"></div>
 <div id="act"><button id="raus">Raus</button><button id="frag">Nachfragen</button><button id="rein">Rein</button><button id="push" hidden>Schieb ihn raus! Tippen!</button></div>
 </section></div>
-<div id="over"><div id="card" role="dialog" aria-modal="true"></div></div>
+<div id="over"><div id="card" role="dialog" aria-modal="true"><h1>Der Türsteher</h1><p>Lädt …</p></div></div>
 <script>
+(()=>{ // eigener Bereich, damit keine Namen mit der Umgebung kollidieren
 const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),P=a=>a[R(a.length)];
+addEventListener('error',e=>{if(!e.message||$('oops'))return;const d=document.createElement('div');d.id='oops';d.textContent='Fehler: '+e.message+' (Zeile '+e.lineno+'). Bitte Screenshot schicken.';document.body.append(d)});
 const DAY=864e5,START=Date.UTC(2027,0,16)/DAY;
 const fmt=d=>{const x=new Date(d*DAY),p=n=>String(n).padStart(2,'0');return p(x.getUTCDate())+'.'+p(x.getUTCMonth()+1)+'.'+x.getUTCFullYear()};
 const back=(d,y)=>{const x=new Date(d*DAY);return Date.UTC(x.getUTCFullYear()-y,x.getUTCMonth(),x.getUTCDate())/DAY};
@@ -157,7 +161,7 @@ const RT={jung:()=>`Mindestens ${minAge()} Jahre (geboren bis ${fmt(back(today()
 const WHY={jung:g=>`noch keine ${minAge()}, geboren am ${g.bornT}`,ablauf:g=>'Ausweis abgelaufen seit '+fmt(g.exp),foto:()=>'das Foto zeigt jemand anderen',schuhe:()=>'Turnschuhe sind verboten',haus:g=>g.name+' hat Hausverbot',voll:()=>'komplett betrunken',fake:g=>'Fälschung, '+g.why,hut:()=>'kein Hut',liste:g=>g.name+' steht nicht auf der Liste',horn:()=>'keine Hörner',reif:()=>'die Hörner sitzen auf einem Haarreif'};
 
 // Fortschritt (bleibt im Browser)
-let SV={st:Array(12).fill(0),money:0,up:{},best:0,snd:true};
+let SV={st:Array(12).fill(0),money:0,up:{},best:0,ton:false};
 try{const o=JSON.parse(localStorage.getItem('tuersteher-save'));if(o&&Array.isArray(o.st))SV={...SV,...o};else SV.money=+localStorage.getItem('tuersteher-best')||0}catch(e){}
 const save=()=>{try{localStorage.setItem('tuersteher-save',JSON.stringify(SV))}catch(e){}};
 const stars=()=>SV.st.reduce((a,b)=>a+b,0),open=i=>i==12?SV.st[2]>0:stars()>=VEN[LV[i].v].need&&(i==0||SV.st[i-1]>0);
@@ -246,12 +250,12 @@ function theme(){const v=S.l.v;document.body.dataset.v=v;
 
 // Ton: dumpfer Beat vor der Tür, klarer, wenn sie aufgeht
 let ac=null,lp,mg,nt=0,st=0;
-function audio(){if(!SV.snd||dead)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;mg=ac.createGain();mg.gain.value=.5;lp.connect(mg);mg.connect(ac.destination)}ac.resume()?.catch?.(()=>{})}catch(e){ac=null}}
+function audio(){if(!SV.ton||dead)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;mg=ac.createGain();mg.gain.value=.5;lp.connect(mg);mg.connect(ac.destination)}ac.resume()?.catch?.(()=>{})}catch(e){ac=null}}
 function tone(f,t,d,type='sine',vol=.2,f2=0,out=null){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out||ac.destination);o.start(t);o.stop(t+d+.02)}
 // Ton darf das Spiel nie anhalten: bei einem Fehler geht er einfach aus
 let dead=false;
 function mute(){dead=true;try{ac?.close()?.catch?.(()=>{})}catch(e){}ac=null}
-function sfx(k){if(ac&&SV.snd&&ac.state=='running')try{play(k)}catch(e){mute()}}
+function sfx(k){if(ac&&SV.ton&&ac.state=='running')try{play(k)}catch(e){mute()}}
 function play(k){const t=ac.currentTime;
  if(k=='ok'){tone(520+S.streak*35,t,.1,'triangle',.22);tone(780+S.streak*35,t+.08,.16,'triangle',.22);lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(420,t+.9)}
  if(k=='bad')tone(190,t,.4,'sawtooth',.16,70);if(k=='hit')tone(150,t,.09,'square',.16,60);if(k=='alarm'){tone(880,t,.09,'square',.07);tone(880,t+.15,.09,'square',.07)}
@@ -259,7 +263,7 @@ function play(k){const t=ac.currentTime;
 const BASS=[[55,0,55,65,0,55,82,0],[65,0,98,0,65,0,98,0],[73,0,0,110,98,0,73,0],[49,49,0,58,49,0,52,46]];
 function beat(){const v=S.l.v,s8=30/VEN[v].bpm;if(nt<ac.currentTime)nt=ac.currentTime+.05;
  while(nt<ac.currentTime+.16){const i=st%8,b=BASS[v][i];if(i%2==0)tone(140,nt,.16,'sine',.75,42,lp);if(b)tone(b*2,nt,s8*.9,'sawtooth',.3,0,lp);if(i%2&&v!=1)tone(6500,nt,.03,'square',.05,0,lp);if(v==1&&i%2)[262,330,392].forEach(f=>tone(f,nt,.11,'triangle',.22,0,lp));st++;nt+=s8}}
-setInterval(()=>{if(ac&&SV.snd&&S.mode=='play'&&!document.hidden&&ac.state=='running')try{beat()}catch(e){mute()}},50);
+setInterval(()=>{if(ac&&SV.ton&&S.mode=='play'&&!document.hidden&&ac.state=='running')try{beat()}catch(e){mute()}},50);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode=='play'){S.mode='pause';card()}});
 
 const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L12 18.2 5.200 22.1l1.500-7.700L1 9.100l7.700-.9z" fill="${on?'#f2ab00':'#dcc3b6'}"/></svg>`,starRow=(n,x='')=>`<span class="st ${x}" role="img" aria-label="${n} von 3 Sternen">${[1,2,3].map(i=>star(i<=n)).join('')}</span>`;
@@ -311,19 +315,21 @@ function rank(){const q=S.total?S.right/S.total:0;return q==1?'Legende der Tür'
 function end(won){S.before=LV.map((_,i)=>open(i));S.won=won?Math.max(1,3-S.err):0;S.mode='end';S.g=null;run=fight=null;$('run').hidden=true;SV.money+=S.earn;
  if(S.k<12)SV.st[S.k]=Math.max(SV.st[S.k],S.won);else SV.best=Math.max(SV.best,S.right);S.fresh=VEN.findIndex((v,i)=>i&&open(i*3)&&!S.before[i*3]);save();if(won)sfx('star');show();card()}
 const where=()=>S.k==12?'Endlosschicht':VEN[S.l.v].name+', Level '+(S.k%3+1);
-function card(){const c=$('card');$('over').hidden=S.mode=='play';if(S.mode=='play')return;const b=(a,t,k='go')=>`<button class="${k}" data-a="${a}">${t}</button>`,snd=()=>b('snd',SV.snd?'Ton ausschalten':'Ton einschalten','alt');
- if(S.mode=='map'){const n=stars();c.innerHTML=`<h1>Der Türsteher</h1><p>Prüf Ausweise, fang Drängler, wirf Randalierer raus. Sterne schalten neue Türen frei.</p><p class="big">${n} von 36 Sternen · ${SV.money} €</p>`+
-  VEN.map((v,i)=>`<div class="place" style="background:${v.col}"><h3>${v.name}</h3><p>${n>=v.need?v.info:`Gesperrt: noch ${v.need-n} ${v.need-n==1?'Stern':'Sterne'}`}</p><div class="lv">`+[0,1,2].map(j=>{const k=i*3+j,o=open(k);return `<button id="lv${k}" data-l="${k}" ${o?'':'disabled'}>${o?'Level '+(j+1)+starRow(SV.st[k]):'Gesperrt'}</button>`}).join('')+'</div></div>').join('')+
+function card(){const c=$('card');$('over').hidden=S.mode=='play';if(S.mode=='play')return;const b=(a,t,k='go')=>`<button class="${k}" data-a="${a}">${t}</button>`,snd=()=>b('snd',SV.ton?'Ton ausschalten':'Ton einschalten','alt');
+ if(S.mode=='map'){const n=stars();c.innerHTML=`<h1>Der Türsteher</h1><p>Prüf Ausweise, fang Drängler, wirf Randalierer raus. Sterne schalten neue Türen frei.</p><p class="big">${n} von 36 Sternen · ${SV.money} €</p><button class="go" id="start" data-l="${nl()}" style="margin:0 0 6px">Spielen: ${VEN[LV[nl()].v].name}, Level ${nl()%3+1}</button><p id="tip" role="status"></p>`+
+  VEN.map((v,i)=>`<div class="place" style="background:${v.col}"><h3>${v.name}</h3><p>${n>=v.need?v.info:`Gesperrt: noch ${v.need-n} ${v.need-n==1?'Stern':'Sterne'}`}</p><div class="lv">`+[0,1,2].map(j=>{const k=i*3+j,o=open(k);return `<button id="lv${k}" ${o?`data-l="${k}"`:`class="no" data-no="${k}"`}>${o?'Level '+(j+1)+starRow(SV.st[k]):'Gesperrt'}</button>`}).join('')+'</div></div>').join('')+
   `<button class="go" id="lv12" data-l="12" ${open(12)?'':'disabled'}>${open(12)?'Endlosschicht'+(SV.best?' · Rekord: '+SV.best+' richtig':''):'Endlosschicht: erst Club Level 3 schaffen'}</button>
-  <h3 style="margin-top:20px">Verbesserungen</h3><div class="shop">`+UPS.map(u=>`<button data-u="${u[0]}" ${SV.up[u[0]]||SV.money<u[3]?'disabled':''}><span>${u[1]}<small>${u[2]}</small></span><span>${SV.up[u[0]]?'Gekauft':u[3]+' €'}</span></button>`).join('')+'</div>'+snd()}
+  <h3 style="margin-top:20px">Verbesserungen</h3><div class="shop">`+UPS.map(u=>`<button data-u="${u[0]}" ${SV.up[u[0]]||SV.money<u[3]?'disabled':''}><span>${u[1]}<small>${u[2]}</small></span><span>${SV.up[u[0]]?'Gekauft':u[3]+' €'}</span></button>`).join('')+'</div>'+snd()+'<p style="font-size:14px">Version 4</p>'}
  if(S.mode=='brief'){const old=S.k%12?LV[S.k-1].f:[],neu=S.l.f.filter(f=>!old.includes(f));c.innerHTML=`<h2>${where()}</h2><p>${S.k%3&&S.k<12?'Neu dazu:':'Hier gilt:'}</p><ul>${neu.map(r=>`<li><b>${RT[r]()}</b></li>`).join('')}</ul>${S.k==0?'<p>Achtung, <b>Drängler</b>: Wer an dir vorbeirennt, wird angetippt.</p><p>Gast nach rechts wischen heißt rein, nach links heißt raus. Die Knöpfe gehen auch.</p>':S.k==1?'<p>Achtung, <b>Randale</b>: Manche wollen nicht gehen. Dann so schnell tippen, wie du kannst.</p>':''}<p>${S.k==12?'Es hört erst auf, wenn du fliegst.':S.l.n+' Gäste warten.'} Heute ist der ${fmt(today())}. Bei ${maxErr()} Fehlern bist du gefeuert.</p>${b('play','Tür auf')}${b('map','Zur Karte','alt')}`}
  if(S.mode=='pause')c.innerHTML=`<h2>Pause</h2><p>${where()}</p>${b('resume','Weiter')}${snd()}${b('map','Schicht abbrechen','alt')}`;
  if(S.mode=='end'){const nk=S.k+1;c.innerHTML=`<h2>${S.won?'Feierabend!':'Gefeuert!'}</h2>${S.k<12?`<p>${starRow(S.won,'xl')}</p>`:''}<p class="big">${rank()}</p><p>${S.right} von ${S.total} Gästen richtig, ${S.earn} € verdient.</p>${S.fresh>0?`<p class="big">Neu freigeschaltet: ${VEN[S.fresh].name}!</p>`:''}${S.won&&nk<12&&!open(nk)?`<p>Für ${VEN[LV[nk].v].name} fehlen dir noch ${VEN[LV[nk].v].need-stars()} Sterne. Spiel ein Level noch mal mit weniger Fehlern.</p>`:''}${S.won&&nk<12&&open(nk)?b('nextl','Nächstes Level'):''}${b('again','Noch mal',S.won&&nk<12&&open(nk)?'alt':'go')}${b('map','Zur Karte','alt')}${b('copy','Ergebnis kopieren','alt')}`}
  $('over').scrollTop=0;c.querySelector('button:not(:disabled)').focus({preventScroll:true})}
+const nl=()=>{let k=0;for(let i=0;i<12;i++)if(open(i)){k=i;if(!SV.st[i])break}return k};
 function brief(k){setup(k);S.mode='brief'}
 $('card').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const a=t.dataset.a;audio();
+ if(t.dataset.no){const k=+t.dataset.no,m=VEN[LV[k].v].need-stars();$('tip').textContent=m>0?`${VEN[LV[k].v].name} ist gesperrt: Dir fehlen noch ${m} ${m==1?'Stern':'Sterne'}.`:'Schaff zuerst das Level davor.';$('over').scrollTop=0;return}
  if(t.dataset.u){const u=UPS.find(x=>x[0]==t.dataset.u);if(SV.money>=u[3]&&!SV.up[u[0]]){SV.money-=u[3];SV.up[u[0]]=1;save();sfx('star');const y=$('over').scrollTop;card();$('over').scrollTop=y}return}
- if(a=='snd'){SV.snd=!SV.snd;save();audio();t.textContent=SV.snd?'Ton ausschalten':'Ton einschalten';return}
+ if(a=='snd'){SV.ton=!SV.ton;save();audio();t.textContent=SV.ton?'Ton ausschalten':'Ton einschalten';return}
  if(a=='copy'){const m=`Der Türsteher, ${where()}: ${S.right} von ${S.total} richtig, ${S.earn} €. Mein Rang: ${rank()}. Schaffst du mehr?`;
   Promise.resolve().then(()=>navigator.clipboard.writeText(m)).then(()=>t.textContent='Kopiert',()=>t.textContent=m);return}
  if(a=='resume'){S.mode='play';card();return}
@@ -343,8 +349,10 @@ addEventListener('keydown',e=>{if(S.mode!='play'||e.repeat)return;if(e.key==' '&
 addEventListener('resize',tabs);
 let last=performance.now();
 let stuck=0;
-function tick(t){requestAnimationFrame(tick);const d=Math.min(.1,(t-last)/1000);last=t;let bar=S.left;
- stuck=S.mode=='play'&&busy&&!fight?stuck+d:0;if(stuck>4){stuck=0;next()} // Notbremse, falls der nächste Gast ausbleibt
+const tick=()=>{requestAnimationFrame(tick);step()};
+setInterval(()=>{if(performance.now()-last>300)step()},150);
+function step(){const t=performance.now(),d=Math.min(.3,(t-last)/1000);last=t;let bar=S.left;
+ stuck=S.mode=='play'&&(busy||!S.g)&&!fight?stuck+d:0;if(stuck>4){stuck=0;next()} // Notbremse, falls der nächste Gast ausbleibt
  if(S.mode=='play'){
   if(!busy&&S.g){S.left-=d/patience();if(S.left<=0){S.left=0;gone()}}
   if(fight){fight.t-=d;bar=fight.t/4.2;if(fight.t<=0)brawlLost()}
@@ -354,4 +362,5 @@ function tick(t){requestAnimationFrame(tick);const d=Math.min(.1,(t-last)/1000);
 function boot(d){if(d&&d.v==2){S=d.S;S.l=LV[S.k]}theme();show();card();if(d&&d.v==2&&d.b&&S.mode!='map'&&S.mode!='end'&&S.mode!='brief'){const m=S.mode;next();if(S.mode=='play')S.mode=m}requestAnimationFrame(tick)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({v:2,S,b:busy}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
+})();
 </script></body></html>
