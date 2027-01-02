@@ -3,7 +3,7 @@
 <title>Der Türsteher</title>
 <meta name="claude:search" content="Browserspiel auf Deutsch: Du bist Türsteher, prüfst Ausweise, hörst dir Ausreden an, fängst Drängler und wirfst Randalierer raus. Vier Orte mit zwölf Leveln zum Freischalten: Club, Bierzelt, Yacht und Hölle, dazu ein Endlosmodus, Sterne und Verbesserungen. Gezeichnete Comic-Figuren mit Clubmusik. Ähnlich wie Papers, Please, Ausweis-Spiel, Club-Simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Bowlby+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Bowlby+One&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--wine:#4b0f20;--deep:#2e0814;--desk:#6b1a2b;--brick:#8a2435;--rose:#ffc2c7;--sun:#ffd23f;--paper:#fff3e6;--ink:#2b0a14}
 body[data-v="1"]{--wine:#153f6b;--deep:#0c2745;--desk:#1f558c;--rose:#cfe4f7}
@@ -11,7 +11,7 @@ body[data-v="2"]{--wine:#0f4d55;--deep:#082f36;--desk:#17656c;--rose:#c6ecea}
 body[data-v="3"]{--wine:#5e1408;--deep:#260604;--desk:#7d1d0c;--rose:#ffcbb0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color-scheme:dark;background:var(--deep);color:var(--paper);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
+body{margin:0;user-select:none;-webkit-user-select:none;color-scheme:dark;background:var(--deep);color:var(--paper);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
 h1,h2,h3{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:700 17px Barlow,system-ui,sans-serif;border:0;border-radius:10px;min-height:44px;cursor:pointer;color:var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -26,8 +26,8 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 #scene{position:relative;overflow:hidden;background:var(--wine)}
 #scene.shake{animation:shake .35s}
 @keyframes shake{20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(5px,3px)}}
-#bg{position:absolute;inset:0;width:100%;height:100%}
-#guest{position:absolute;bottom:3%;left:50%;height:80%;aspect-ratio:170/340;transform:translateX(-50%);transition:transform .38s ease-in,opacity .38s;touch-action:none;cursor:grab}
+#bg{will-change:transform;position:absolute;inset:0;width:100%;height:100%}
+#guest{position:absolute;bottom:3%;left:50%;height:80%;aspect-ratio:170/340;transform:translateX(-50%);transition:transform .38s ease-in,opacity .38s;touch-action:none;cursor:grab;will-change:transform}
 #guest svg,#run svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
 #guest.new{transform:translateX(-260%);transition:none}
 #guest.in{transform:translateX(170%);opacity:0}
@@ -37,7 +37,7 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 #guest.mad svg{animation:mad .12s linear infinite alternate}
 @keyframes mad{from{transform:translateX(-4px) rotate(-2deg)}to{transform:translateX(4px) rotate(2deg)}}
 @keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
-#run{position:absolute;bottom:0;left:0;height:62%;aspect-ratio:1/2;background:none;padding:0;z-index:3;touch-action:none}
+#run{position:absolute;bottom:0;left:0;height:62%;aspect-ratio:1/2;background:none;padding:0;z-index:3;touch-action:none;will-change:transform}
 #run b{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);padding:5px 11px;border-radius:8px;white-space:nowrap;font-size:16px}
 #say{position:absolute;top:10px;left:16px;right:16px;margin:auto;width:fit-content;max-width:430px;background:var(--paper);color:var(--ink);padding:9px 14px;border-radius:16px;font-weight:600;font-size:17px;line-height:1.3;z-index:2;pointer-events:none}
 #say:empty,#combo:empty,#note:empty{display:none}
@@ -47,7 +47,7 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 #note.bad{background:#ff7a5c}#note.meh{background:var(--rose)}
 #desk{background:var(--desk);padding:10px 16px max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:10px;align-content:start}
 #pat{height:10px;border-radius:5px;background:var(--deep);overflow:hidden}
-#pat i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:0 0}
+#pat i{display:block;height:100%;width:100%;background:var(--sun);transform-origin:0 0;will-change:transform}
 #pat.low i{background:#ff5a3c}
 #tabs{display:flex;gap:6px}
 #tabs button{flex:1 1 auto;padding:0 6px;font-size:14px;background:var(--wine);color:var(--rose)}
@@ -246,15 +246,20 @@ function theme(){const v=S.l.v;document.body.dataset.v=v;
 
 // Ton: dumpfer Beat vor der Tür, klarer, wenn sie aufgeht
 let ac=null,lp,mg,nt=0,st=0;
-function audio(){if(!SV.snd)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;mg=ac.createGain();mg.gain.value=.5;lp.connect(mg);mg.connect(ac.destination)}ac.resume()?.catch?.(()=>{})}catch(e){ac=null}}
+function audio(){if(!SV.snd||dead)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;mg=ac.createGain();mg.gain.value=.5;lp.connect(mg);mg.connect(ac.destination)}ac.resume()?.catch?.(()=>{})}catch(e){ac=null}}
 function tone(f,t,d,type='sine',vol=.2,f2=0,out=null){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out||ac.destination);o.start(t);o.stop(t+d+.02)}
-function sfx(k){if(!ac||!SV.snd)return;const t=ac.currentTime;
+// Ton darf das Spiel nie anhalten: bei einem Fehler geht er einfach aus
+let dead=false;
+function mute(){dead=true;try{ac?.close()?.catch?.(()=>{})}catch(e){}ac=null}
+function sfx(k){if(ac&&SV.snd&&ac.state=='running')try{play(k)}catch(e){mute()}}
+function play(k){const t=ac.currentTime;
  if(k=='ok'){tone(520+S.streak*35,t,.1,'triangle',.22);tone(780+S.streak*35,t+.08,.16,'triangle',.22);lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(420,t+.9)}
  if(k=='bad')tone(190,t,.4,'sawtooth',.16,70);if(k=='hit')tone(150,t,.09,'square',.16,60);if(k=='alarm'){tone(880,t,.09,'square',.07);tone(880,t+.15,.09,'square',.07)}
  if(k=='throw')tone(300,t,.5,'triangle',.25,1100);if(k=='star'){[523,659,784,1046].forEach((f,i)=>tone(f,t+i*.1,.22,'triangle',.2))}}
 const BASS=[[55,0,55,65,0,55,82,0],[65,0,98,0,65,0,98,0],[73,0,0,110,98,0,73,0],[49,49,0,58,49,0,52,46]];
-setInterval(()=>{if(!ac||!SV.snd||S.mode!='play'||document.hidden)return;const v=S.l.v,s8=30/VEN[v].bpm;if(nt<ac.currentTime)nt=ac.currentTime+.05;
- while(nt<ac.currentTime+.16){const i=st%8,b=BASS[v][i];if(i%2==0)tone(140,nt,.16,'sine',.75,42,lp);if(b)tone(b*2,nt,s8*.9,'sawtooth',.3,0,lp);if(i%2&&v!=1)tone(6500,nt,.03,'square',.05,0,lp);if(v==1&&i%2)[262,330,392].forEach(f=>tone(f,nt,.11,'triangle',.22,0,lp));st++;nt+=s8}},50);
+function beat(){const v=S.l.v,s8=30/VEN[v].bpm;if(nt<ac.currentTime)nt=ac.currentTime+.05;
+ while(nt<ac.currentTime+.16){const i=st%8,b=BASS[v][i];if(i%2==0)tone(140,nt,.16,'sine',.75,42,lp);if(b)tone(b*2,nt,s8*.9,'sawtooth',.3,0,lp);if(i%2&&v!=1)tone(6500,nt,.03,'square',.05,0,lp);if(v==1&&i%2)[262,330,392].forEach(f=>tone(f,nt,.11,'triangle',.22,0,lp));st++;nt+=s8}}
+setInterval(()=>{if(ac&&SV.snd&&S.mode=='play'&&!document.hidden&&ac.state=='running')try{beat()}catch(e){mute()}},50);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode=='play'){S.mode='pause';card()}});
 
 const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L12 18.2 5.200 22.1l1.500-7.700L1 9.100l7.700-.9z" fill="${on?'#f2ab00':'#dcc3b6'}"/></svg>`,starRow=(n,x='')=>`<span class="st ${x}" role="img" aria-label="${n} von 3 Sternen">${[1,2,3].map(i=>star(i<=n)).join('')}</span>`;
@@ -337,13 +342,15 @@ G.onpointerup=G.onpointercancel=e=>{if(!dr)return;const d=e.type=='pointerup'?dr
 addEventListener('keydown',e=>{if(S.mode!='play'||e.repeat)return;if(e.key==' '&&(fight||run)){e.preventDefault();fight?hit():catchRun();return}if(e.key=='ArrowRight')decide(true);if(e.key=='ArrowLeft')decide(false);if(e.key=='ArrowUp')ask();if(e.key=='Escape')$('pause').click()});
 addEventListener('resize',tabs);
 let last=performance.now();
-function tick(t){const d=Math.min(.1,(t-last)/1000);last=t;let bar=S.left;
+let stuck=0;
+function tick(t){requestAnimationFrame(tick);const d=Math.min(.1,(t-last)/1000);last=t;let bar=S.left;
+ stuck=S.mode=='play'&&busy&&!fight?stuck+d:0;if(stuck>4){stuck=0;next()} // Notbremse, falls der nächste Gast ausbleibt
  if(S.mode=='play'){
   if(!busy&&S.g){S.left-=d/patience();if(S.left<=0){S.left=0;gone()}}
   if(fight){fight.t-=d;bar=fight.t/4.2;if(fight.t<=0)brawlLost()}
   if(run){run.x+=d/run.T;const w=$('scene').clientWidth,rw=$('run').offsetWidth,x=-rw+run.x*(w*.5+Math.min(w*.3,170)+rw/2);$('run').style.transform=`translate(${x}px,${-Math.abs(Math.sin(run.x*22))*14}px) rotate(9deg)`;if(run.x>=1)missRun()}
   else if(!fight&&S.g&&(S.k==12||runs<S.l.run*2)&&(evT-=d)<0)spawn()}
- $('pat').firstChild.style.transform=`scaleX(${Math.max(0,bar)})`;$('pat').className=bar<.3||fight?'low':'';requestAnimationFrame(tick)}
+ $('pat').firstChild.style.transform=`scaleX(${Math.max(0,bar)})`;$('pat').className=bar<.3||fight?'low':''}
 function boot(d){if(d&&d.v==2){S=d.S;S.l=LV[S.k]}theme();show();card();if(d&&d.v==2&&d.b&&S.mode!='map'&&S.mode!='end'&&S.mode!='brief'){const m=S.mode;next();if(S.mode=='play')S.mode=m}requestAnimationFrame(tick)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({v:2,S,b:busy}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
